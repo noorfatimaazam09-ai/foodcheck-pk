@@ -72,12 +72,16 @@ export default async function handler(req, res) {
       }
     );
 
-    if (!geminiRes.ok) {
-      const errText = await geminiRes.text().catch(() => '');
-      console.error('Gemini API error:', geminiRes.status, errText);
-      res.status(502).json({ error: 'The AI reviewer is unavailable right now. Please try again shortly.' });
-      return;
-    }
+if (!geminiRes.ok) {
+  const errText = await geminiRes.text().catch(() => '');
+  console.error('Gemini API error:', geminiRes.status, errText);
+
+  res.status(geminiRes.status).json({
+    error: errText
+  });
+
+  return;
+}
 
     const data = await geminiRes.json();
     const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text;
