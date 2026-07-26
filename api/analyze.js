@@ -53,9 +53,11 @@ export default async function handler(req, res) {
     return;
   }
 
-  try {
-    const geminiRes = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
+  const MODELS_TO_TRY = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest'];
+
+  async function callGemini(model) {
+    return fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -71,14 +73,31 @@ export default async function handler(req, res) {
         }),
       }
     );
+  }
 
-if (!geminiRes.ok) {
-  const errText = await geminiRes.text().catch(() => '');
-  console.error('Gemini API error:', geminiRes.status, errText);
-  res.status(502).json({ error: 'The AI reviewer is unavailable right now. Please try again shortly.' });
-  return;
-} 
-    
+  try {
+    let geminiRes;
+    let lastErrText = '';
+    let lastStatus = 0;
+
+    for (const model of MODELS_TO_TRY) {
+      geminiRes = await callGemini(model);
+      if (geminiRes.ok) break;
+      lastStatus = geminiRes.status;
+      lastErrText = await geminiRes.text().catch(() => '');
+      console.error(`Gemini API error on ${model}:`, lastStatus, lastErrText);
+      if (lastStatus !== 429 && lastStatus !== 404) break;
+    }
+
+    if (!geminiRes.ok) {
+      const friendlyMessage =
+        lastStatus === 429
+          ? 'The AI reviewer has hit its free usage limit right now. Please wait a minute and try again.'
+          : 'The AI reviewer is unavailable right now. Please try again shortly.';
+      res.status(502).json({ error: friendlyMessage });
+      return;
+    }
+
     const data = await geminiRes.json();
     const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text;
     if (!raw) {
