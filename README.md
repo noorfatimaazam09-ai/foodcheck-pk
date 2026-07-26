@@ -104,7 +104,7 @@ e.g. the Checker with a result, the Additive Index, and mobile view.)*
 
 | Checker with result | Additive Index | Mobile view |
 |---|---|---|
-| ![Checker](docs/screenshot-checker.png.png) | ![Database](docs/screenshot-database.png.png) | ![Mobile](docs/screenshot-mobile.png.jpeg) |
+| ![Checker](docs/Screenshot-checkerresult.png) | ![Database](docs/Screenshot-database.png) | ![Mobile](docs/screenshot-mobile.jpeg) |
 
 ## How to run the project
 
